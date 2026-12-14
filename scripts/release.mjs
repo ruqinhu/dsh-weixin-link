@@ -12,7 +12,7 @@
 //   node scripts/release.mjs --notes notes.md --name "v1.2.3 - 摘要"
 //   node scripts/release.mjs --dry-run
 // 已存在同名 release 时只补传资产，不会重复创建。
-import { execFileSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -104,8 +104,12 @@ if (dryRun) {
 }
 
 if (!existsSync(join(ROOT, tarball))) {
-  execFileSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'inherit' })
-  execFileSync('npm', ['pack', '--silent'], { cwd: ROOT, stdio: 'inherit' })
+  // `execFileSync('npm', …)` cannot start npm on Windows: npm is `npm.cmd`, and
+  // CreateProcess only executes .exe files directly. `execSync` goes through the
+  // platform shell, which resolves the shim. These arguments carry no shell
+  // metacharacters, so the shell adds nothing but the shim lookup.
+  execSync('npm run build', { cwd: ROOT, stdio: 'inherit' })
+  execSync('npm pack --silent', { cwd: ROOT, stdio: 'inherit' })
 }
 
 let release
